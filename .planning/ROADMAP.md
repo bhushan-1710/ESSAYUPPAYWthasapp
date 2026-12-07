@@ -1,15 +1,21 @@
 # Roadmap
 
-## Phase 1: Project Foundation (Current)
+## Phase 1: Project Foundation (Complete)
 - Establish npm workspace monorepo (`apps/web`, `apps/server`, `packages/shared`, `database`)
 - Document approved baseline architecture in `docs/ARCHITECTURE.md`
 - Implement shared Zod schemas, SQLite migration runner (`node:sqlite`), Express health API, and React health page
-- Verify with Vitest, TypeScript typecheck, production builds, and live connectivity check
 
-## Future Milestones (Per PRD Section 14)
+## Milestone 2: Contacts Management (Complete & Verified)
+- Versioned SQLite migration `002_contacts_and_suppression.sql` (`contacts`, `suppression`, `resubscription_audit`)
+- Contacts repository with prepared statements, exact tag matching (`json_each`), transactions, and opt-out/resubscription invariants
+- Shared Zod schemas, phone normalization (`libphonenumber-js`), secure CSV/XLSX import (`read-excel-file`), and 3-step import API
+- React Contacts Management UI, Add/Edit modal with explicit resubscription flow, and 3-step Import Wizard
+- 20/20 Vitest tests passing
+
+## Remaining Phase 1 Product Milestones (Not Yet Implemented)
 - Milestone 1b: YCloud wrapper, settings & OS-encrypted key storage
-- Milestone 2: Templates & contacts import/management
+- Milestone 2b: WhatsApp templates (create, list, sync, preview)
 - Milestone 3: Campaigns & background sending engine
 - Milestone 4: Webhook server, status tracking & opt-out handling
-- Milestone 5: Export, backups & rotating logs
+- Milestone 5: Campaign data export, backups & rotating logs
 - Milestone 6: Electron shell, Cloudflare Tunnel & Windows installer

@@ -1,3 +1,26 @@
 export { openDatabase, withTransaction } from './connection.js';
 export { runMigrations, type MigrationResult } from './migrator.js';
 export { getDatabaseHealth, type DatabaseHealth } from './healthRepository.js';
+export {
+  bulkInsertContacts,
+  ContactNotFoundError,
+  createContact,
+  deleteContact,
+  DuplicatePhoneError,
+  findExistingAndSuppressedPhones,
+  getContactById,
+  getContactByPhone,
+  isPhoneSuppressed,
+  listAllTags,
+  listContacts,
+  ResubscriptionRequiredError,
+  resubscribeContact,
+  updateContact,
+  type BulkImportContactRow,
+  type BulkImportResult,
+  type ContactRecord,
+  type CreateContactInput,
+  type ListContactsFilter,
+  type PaginatedContacts,
+  type UpdateContactInput,
+} from './contactsRepository.js';

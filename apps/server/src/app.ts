@@ -5,7 +5,9 @@ import type { EnvConfig } from '@eassyupaay/shared';
 import express, { type Express } from 'express';
 import { apiNotFoundHandler, createErrorHandler } from './middleware/errorHandler.js';
 import { createRequestLogger } from './middleware/requestLogger.js';
+import { createContactsRouter } from './routes/contactsRouter.js';
 import { createHealthRouter } from './routes/healthRouter.js';
+import { ContactsImportService } from './services/contactsImportService.js';
 import type { Logger } from './utils/logger.js';
 
 export interface AppDependencies {
@@ -13,9 +15,16 @@ export interface AppDependencies {
   env: EnvConfig;
   logger: Logger;
   staticDir?: string;
+  importService?: ContactsImportService;
 }
 
-export function createApp({ db, env, logger, staticDir }: AppDependencies): Express {
+export function createApp({
+  db,
+  env,
+  logger,
+  staticDir,
+  importService,
+}: AppDependencies): Express {
   const app = express();
 
   app.disable('x-powered-by');
@@ -23,6 +32,7 @@ export function createApp({ db, env, logger, staticDir }: AppDependencies): Expr
   app.use(createRequestLogger(logger));
 
   app.use('/api/health', createHealthRouter(db, env.NODE_ENV));
+  app.use('/api/contacts', createContactsRouter(db, importService));
   app.use('/api', apiNotFoundHandler);
 
   // Serve built React SPA on same origin in production when staticDir exists

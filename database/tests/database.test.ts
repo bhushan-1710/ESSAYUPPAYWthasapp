@@ -20,15 +20,18 @@ describe('Database & Migrations', () => {
     const db = openDatabase(':memory:');
     try {
       const firstRun = runMigrations(db);
-      expect(firstRun.applied).toEqual(['001_initial_schema.sql']);
-      expect(firstRun.totalApplied).toBe(1);
+      expect(firstRun.applied).toEqual([
+        '001_initial_schema.sql',
+        '002_contacts_and_suppression.sql',
+      ]);
+      expect(firstRun.totalApplied).toBe(2);
 
       const secondRun = runMigrations(db);
       expect(secondRun.applied).toEqual([]);
-      expect(secondRun.totalApplied).toBe(1);
+      expect(secondRun.totalApplied).toBe(2);
 
       const health = getDatabaseHealth(db);
-      expect(health).toEqual({ connected: true, appliedMigrations: 1 });
+      expect(health).toEqual({ connected: true, appliedMigrations: 2 });
     } finally {
       db.close();
     }
