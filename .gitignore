@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+
+# Build & distribution outputs
+dist/
+build/
+
+# Local SQLite databases, WAL/SHM files, and data directory
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Environment files containing secrets
+.env
+.env.local
+.env.*.local
+
+# Logs, temporary files, and generated backups
+*.log
+logs/
+tmp/
+temp/
+backups/
+
+# Test coverage output
+coverage/
+
+# OS metadata
+.DS_Store
+Thumbs.db

@@ -1,0 +1,30 @@
+{
+  "name": "eassyupaay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "database"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,web -c cyan,green \"npm.cmd run dev:server\" \"npm.cmd run dev:web\"",
+    "dev:server": "npm.cmd --workspace=@eassyupaay/server run dev",
+    "dev:web": "npm.cmd --workspace=@eassyupaay/web run dev",
+    "build": "npm.cmd --workspace=@eassyupaay/shared run build && npm.cmd --workspace=@eassyupaay/database run build && npm.cmd --workspace=@eassyupaay/server run build && npm.cmd --workspace=@eassyupaay/web run build",
+    "typecheck": "npm.cmd --workspace=@eassyupaay/shared run typecheck && npm.cmd --workspace=@eassyupaay/database run typecheck && npm.cmd --workspace=@eassyupaay/server run typecheck && npm.cmd --workspace=@eassyupaay/web run typecheck",
+    "test": "vitest run",
+    "db:migrate": "npm.cmd --workspace=@eassyupaay/database run migrate"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "concurrently": "^9.1.2",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.9"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}

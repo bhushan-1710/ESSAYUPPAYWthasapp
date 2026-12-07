@@ -1,0 +1,18 @@
+# EASSYUPAAY.AI — System Architecture Baseline (Phase 1)
+
+## 1. Architectural Baseline
+Derived from **EASSYUPAAY.AI – WhatsApp Broadcasting System (Phase 1 PRD, Section 7)** and approved Phase 1 foundation decisions.
+
+## 2. Monorepo Structure (`npm` Workspaces)
+- `apps/web` (`@eassyupaay/web`): React + TypeScript + Vite SPA
+- `apps/server` (`@eassyupaay/server`): Node.js + Express + TypeScript REST API & static SPA host
+- `packages/shared` (`@eassyupaay/shared`): Framework-independent Zod validation schemas & TypeScript types
+- `database` (`@eassyupaay/database`): SQLite connection management, repository helpers, and versioned SQL migrations
+
+## 3. Key Technical Decisions
+- **Runtime:** Node.js `v24.19.0` with strict TypeScript (`strict: true`, `noUnusedLocals`, `noUnusedParameters`).
+- **Database:** Built-in `node:sqlite` (`DatabaseSync`). All SQLite access is isolated in `@eassyupaay/database` using prepared statements, parameterized queries, explicit transactions, and versioned `.sql` migrations tracked in `_migrations`.
+  - *Note for future Electron milestone:* Verify `node:sqlite` availability in the chosen Electron Node runtime before desktop packaging.
+- **HTTP & Origin Strategy:** Express binds to `127.0.0.1` only. No `cors` package is used: Vite proxies `/api` to the backend in development, and Express serves the built `apps/web/dist` bundle on the same origin in production.
+- **Validation & Contracts:** Zod schemas in `@eassyupaay/shared` define API responses, error payloads, and environment configuration.
+- **Logging & Errors:** Structured JSON logs on the server (`info`, `warn`, `error`) and centralized Express error-handling middleware returning a consistent `ApiErrorResponse`.
