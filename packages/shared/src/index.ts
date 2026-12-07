@@ -26,3 +26,21 @@ export {
   type ResubscribeContactDto,
   type UpdateContactInputDto,
 } from './schemas/contacts.js';
+export {
+  AppSettingsSchema,
+  CostTableSchema,
+  SaveCredentialSchema,
+  UpdateSettingsSchema,
+  YCloudBalanceSchema,
+  YCloudConnectionTestResponseSchema,
+  YCloudPhoneNumberSchema,
+  YCloudWabaSchema,
+  type AppSettings,
+  type CostTable,
+  type SaveCredentialDto,
+  type UpdateSettingsDto,
+  type YCloudBalance,
+  type YCloudConnectionTestResponse,
+  type YCloudPhoneNumber,
+  type YCloudWaba,
+} from './schemas/settings.js';

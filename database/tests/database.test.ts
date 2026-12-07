@@ -23,15 +23,16 @@ describe('Database & Migrations', () => {
       expect(firstRun.applied).toEqual([
         '001_initial_schema.sql',
         '002_contacts_and_suppression.sql',
+        '003_settings_and_credentials.sql',
       ]);
-      expect(firstRun.totalApplied).toBe(2);
+      expect(firstRun.totalApplied).toBe(3);
 
       const secondRun = runMigrations(db);
       expect(secondRun.applied).toEqual([]);
-      expect(secondRun.totalApplied).toBe(2);
+      expect(secondRun.totalApplied).toBe(3);
 
       const health = getDatabaseHealth(db);
-      expect(health).toEqual({ connected: true, appliedMigrations: 2 });
+      expect(health).toEqual({ connected: true, appliedMigrations: 3 });
     } finally {
       db.close();
     }

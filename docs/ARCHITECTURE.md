@@ -16,3 +16,8 @@ Derived from **EASSYUPAAY.AI – WhatsApp Broadcasting System (Phase 1 PRD, Sect
 - **HTTP & Origin Strategy:** Express binds to `127.0.0.1` only. No `cors` package is used: Vite proxies `/api` to the backend in development, and Express serves the built `apps/web/dist` bundle on the same origin in production.
 - **Validation & Contracts:** Zod schemas in `@eassyupaay/shared` define API responses, error payloads, and environment configuration.
 - **Logging & Errors:** Structured JSON logs on the server (`info`, `warn`, `error`) and centralized Express error-handling middleware returning a consistent `ApiErrorResponse`.
+- **Credential Storage (Windows DPAPI):** Secrets (`ycloud_api_key`, etc.) are encrypted with Windows DPAPI (`DataProtectionScope.CurrentUser`) via `credentialStore.ts` before persistence in `secure_credentials`. `CurrentUser` scope ties decryption to the Windows user account; restoring a database backup on a different Windows profile or machine requires re-entering credentials.
+- **YCloud API v2 Integration:** Centralized in `apps/server/src/services/ycloudClient.ts` (`https://api.ycloud.com/v2`, `X-API-Key` header). Verified endpoints:
+  - `GET /whatsapp/businessAccounts` (`ycloud.readme.io/reference/whatsapp_business_account-list`)
+  - `GET /whatsapp/phoneNumbers` with `filter.wabaId` (`ycloud.readme.io/reference/whatsapp_phone_number-list`)
+  - `GET /balance` returning `{ amount, currency }` (`ycloud.readme.io/reference/balance-retrieve`)

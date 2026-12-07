@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { ContactsPage } from './pages/ContactsPage';
 import { HealthPage } from './pages/HealthPage';
+import { SettingsPage } from './pages/SettingsPage';
 
-type ActiveTab = 'contacts' | 'health';
+type ActiveTab = 'contacts' | 'settings' | 'health';
 
 export function App() {
   const [tab, setTab] = useState<ActiveTab>('contacts');
@@ -12,7 +13,7 @@ export function App() {
       <header className="app-header">
         <div className="brand-group">
           <h1>EASSYUPAAY.AI</h1>
-          <span className="env-pill">Contacts Management</span>
+          <span className="env-pill">Local Broadcast Console</span>
         </div>
         <nav className="nav-tabs" aria-label="Primary Navigation">
           <button
@@ -24,6 +25,13 @@ export function App() {
           </button>
           <button
             type="button"
+            className={`btn btn-sm ${tab === 'settings' ? 'btn-primary' : ''}`}
+            onClick={() => setTab('settings')}
+          >
+            Settings
+          </button>
+          <button
+            type="button"
             className={`btn btn-sm ${tab === 'health' ? 'btn-primary' : ''}`}
             onClick={() => setTab('health')}
           >
@@ -32,7 +40,13 @@ export function App() {
         </nav>
       </header>
       <main className="app-main">
-        {tab === 'contacts' ? <ContactsPage /> : <HealthPage />}
+        {tab === 'contacts' ? (
+          <ContactsPage />
+        ) : tab === 'settings' ? (
+          <SettingsPage />
+        ) : (
+          <HealthPage />
+        )}
       </main>
     </div>
   );

@@ -6,6 +6,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../server/src/app.js';
 import { loadEnv } from '../../server/src/config/env.js';
+import type { CredentialStore } from '../../server/src/services/credentialStore.js';
+import { YCloudClient } from '../../server/src/services/ycloudClient.js';
 import { createLogger } from '../../server/src/utils/logger.js';
 import { App } from '../src/App.js';
 
@@ -307,5 +309,124 @@ describe('Frontend Contacts & Health UI Integration', () => {
     await waitForText('Backend & Database Connectivity');
     await waitForText('OK');
     await waitForText('connected');
+  });
+
+  it('verifies Settings UI: first-run setup, API key save & clear, test connection, WABA/sender selection, balance, costs, and error state', async () => {
+    const db = openDatabase(':memory:');
+    runMigrations(db);
+    const env = loadEnv({ NODE_ENV: 'test', LOG_LEVEL: 'error' });
+    const logger = createLogger('error');
+    const fakeStore: CredentialStore = {
+      encrypt: async (p) => `ENC(${p})`,
+      decrypt: async (c) => c.slice(4, -1),
+    };
+    let shouldFailAuth = false;
+    const ycloudClient = new YCloudClient(logger, {
+      sleepFn: async () => {},
+      fetchFn: async (input) => {
+        if (shouldFailAuth) {
+          return new Response(JSON.stringify({ message: 'bad key' }), { status: 401 });
+        }
+        const url = String(input);
+        if (url.includes('/whatsapp/businessAccounts')) {
+          return new Response(
+            JSON.stringify({ items: [{ id: 'waba_99', name: 'Anand Quality' }] }),
+            { status: 200 },
+          );
+        }
+        if (url.includes('/whatsapp/phoneNumbers')) {
+          return new Response(
+            JSON.stringify({
+              items: [{ phoneNumber: '+919876543210', wabaId: 'waba_99', verifiedName: 'Anand' }],
+            }),
+            { status: 200 },
+          );
+        }
+        if (url.includes('/balance')) {
+          return new Response(JSON.stringify({ amount: 500.25, currency: 'INR' }), { status: 200 });
+        }
+        return new Response('Not found', { status: 404 });
+      },
+    });
+
+    const settingsApp = createApp({ db, env, logger, credentialStore: fakeStore, ycloudClient });
+    const settingsBaseUrl = await new Promise<string>((resolve) => {
+      const s = settingsApp.listen(0, '127.0.0.1', () => {
+        const addr = s.address() as AddressInfo;
+        const prevClose = closeServer;
+        closeServer = async () => {
+          await new Promise<void>((r) => s.close(() => r()));
+          db.close();
+          if (prevClose) await prevClose();
+        };
+        resolve(`http://127.0.0.1:${addr.port}`);
+      });
+    });
+
+    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+      const url =
+        typeof input === 'string' && input.startsWith('/') ? `${settingsBaseUrl}${input}` : input;
+      const { signal: _sig, ...rest } = init ?? {};
+      return originalFetch(url, rest);
+    }) as typeof fetch;
+
+    await act(async () => {
+      root.render(<App />);
+    });
+    await act(async () => {
+      clickButton('Settings');
+    });
+
+    await waitForText('First-Run Setup:');
+    await waitForText('Not Configured');
+
+    // Save API key and verify field clears
+    const keyInput = container.querySelector('input[type="password"]') as HTMLInputElement;
+    await act(async () => {
+      setInputValue(keyInput, 'yc_test_key_123456');
+    });
+    await act(async () => {
+      clickButton('Save API Key');
+    });
+    await waitForText('YCloud API key encrypted and saved securely.');
+    await waitForText('Configured (DPAPI Encrypted)');
+    expect(keyInput.value).toBe('');
+
+    // Failure state on connection test
+    shouldFailAuth = true;
+    await act(async () => {
+      clickButton('Test Connection & Fetch Balance');
+    });
+    await waitForText('YCloud API key is invalid or unauthorized');
+
+    // Success state: WABA, phone, balance
+    shouldFailAuth = false;
+    await act(async () => {
+      clickButton('Test Connection & Fetch Balance');
+    });
+    await waitForText('Balance: 500.25 INR');
+    await waitForText('Anand Quality (waba_99)');
+
+    const selects = Array.from(container.querySelectorAll('select')) as HTMLSelectElement[];
+    await act(async () => {
+      setInputValue(selects[0]!, 'waba_99');
+    });
+    await act(async () => {
+      setInputValue(selects[1]!, '+919876543210');
+    });
+
+    const textInputs = Array.from(container.querySelectorAll('input[type="text"]')) as HTMLInputElement[];
+    await act(async () => {
+      setInputValue(textInputs[0]!, '+91');
+    });
+    const numInputs = Array.from(container.querySelectorAll('input[type="number"]')) as HTMLInputElement[];
+    await act(async () => {
+      setInputValue(numInputs[0]!, '0.95');
+    });
+
+    await act(async () => {
+      clickButton('Save Settings');
+    });
+    await waitForText('Application settings saved.');
   });
 });

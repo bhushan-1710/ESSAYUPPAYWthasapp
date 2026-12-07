@@ -12,6 +12,12 @@
 - React Contacts Management UI, Add/Edit modal with explicit resubscription flow, and 3-step Import Wizard
 - 20/20 Vitest tests passing
 
+## Milestone 3: Settings, Secure Credential Storage & YCloud Foundation (Complete & Verified)
+- Versioned SQLite migration `003_settings_and_credentials.sql` (`settings`, `secure_credentials`)
+- Windows DPAPI (`DataProtectionScope.CurrentUser`) credential encryption via stdin/stdout PowerShell
+- Centralized YCloud v2 API client (`fetch`, Zod validation, `429`/`5xx` retries, pagination)
+- Settings & YCloud routes + React `SettingsPage`
+
 ## Remaining Phase 1 Product Milestones (Not Yet Implemented)
 - Milestone 1b: YCloud wrapper, settings & OS-encrypted key storage
 - Milestone 2b: WhatsApp templates (create, list, sync, preview)

@@ -24,3 +24,12 @@ export {
   type PaginatedContacts,
   type UpdateContactInput,
 } from './contactsRepository.js';
+export {
+  DEFAULT_COST_TABLE,
+  DEFAULT_SETTINGS,
+  getEncryptedCredential,
+  getSettings,
+  hasEncryptedCredential,
+  saveEncryptedCredential,
+  updateSettings,
+} from './settingsRepository.js';
