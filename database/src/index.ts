@@ -41,3 +41,17 @@ export {
   syncTemplatesForWaba,
   upsertTemplate,
 } from './templatesRepository.js';
+export {
+  CampaignNotEditableError,
+  CampaignNotFoundError,
+  createCampaignWithRecipients,
+  deleteCampaign,
+  getCampaignById,
+  listAudienceContacts,
+  listCampaignRecipients,
+  listCampaigns,
+  updateCampaignWithRecipients,
+  type AudienceContactCandidate,
+  type CampaignRecipientSnapshotInput,
+  type CreateCampaignRecordInput,
+} from './campaignsRepository.js';

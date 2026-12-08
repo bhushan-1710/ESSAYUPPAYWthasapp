@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import type { AddressInfo } from 'node:net';
 import {
+  createContact,
   openDatabase,
   runMigrations,
   saveEncryptedCredential,
   updateSettings,
+  upsertTemplate,
 } from '@eassyupaay/database';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -606,5 +608,136 @@ describe('Frontend Contacts & Health UI Integration', () => {
       delBtns[0]!.click();
     });
     await waitForText('Deleted template');
+  });
+
+  it('verifies Campaigns UI: 4-step wizard, approved template filter, audience, variable mapping, preview, cost, scheduling, details, and delete', async () => {
+    const db = openDatabase(':memory:');
+    runMigrations(db);
+    updateSettings(db, {
+      selectedWabaId: 'waba_camp',
+      selectedPhoneNumber: '+919800000000',
+      costTable: { marketing: 0.88, utility: 0.125, authentication: 0.125, currency: 'INR' },
+    });
+
+    createContact(db, { name: 'राजेश पाटील', phone: '+919876543210', tags: ['vip'] });
+    createContact(db, { name: 'Suppressed User', phone: '+919876543211', tags: ['vip'], optedOut: true });
+
+    upsertTemplate(db, {
+      wabaId: 'waba_camp',
+      name: 'diwali_camp',
+      language: 'hi',
+      category: 'MARKETING',
+      status: 'APPROVED',
+      components: [
+        {
+          type: 'BODY',
+          text: 'नमस्ते {{1}}, आपका ऑफर तैयार है।',
+          example: { body_text: [['राजेश']] },
+        },
+      ],
+    });
+    upsertTemplate(db, {
+      wabaId: 'waba_camp',
+      name: 'pending_camp',
+      language: 'en',
+      category: 'UTILITY',
+      status: 'PENDING',
+      components: [{ type: 'BODY', text: 'Pending' }],
+    });
+
+    const env = loadEnv({ NODE_ENV: 'test', LOG_LEVEL: 'error' });
+    const campApp = createApp({ db, env, logger: createLogger('error') });
+    const campBaseUrl = await new Promise<string>((resolve) => {
+      const s = campApp.listen(0, '127.0.0.1', () => {
+        const addr = s.address() as AddressInfo;
+        const prevClose = closeServer;
+        closeServer = async () => {
+          await new Promise<void>((r) => s.close(() => r()));
+          db.close();
+          if (prevClose) await prevClose();
+        };
+        resolve(`http://127.0.0.1:${addr.port}`);
+      });
+    });
+
+    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' && input.startsWith('/') ? `${campBaseUrl}${input}` : input;
+      const { signal: _sig, ...rest } = init ?? {};
+      return originalFetch(url, rest);
+    }) as typeof fetch;
+
+    await act(async () => {
+      root.render(<App />);
+    });
+    await act(async () => {
+      clickButton('Campaigns');
+    });
+    await waitForText('Campaigns (0)');
+
+    await act(async () => {
+      clickButton('+ Create Campaign');
+    });
+    await waitForText('diwali_camp');
+    // PENDING template must not be selectable
+    expect(container.textContent).not.toContain('pending_camp (en)');
+
+    const campNameInput = container.querySelector('input[placeholder*="Diwali"]') as HTMLInputElement;
+    const radio = container.querySelector('input[name="campaignTemplate"]') as HTMLInputElement;
+    await act(async () => {
+      setInputValue(campNameInput, 'Diwali VIP Broadcast');
+      radio.click();
+    });
+    await act(async () => {
+      clickButton('Next: Audience');
+    });
+
+    await act(async () => {
+      clickButton('By Tags');
+    });
+    await waitForText('vip');
+    const tagCheckbox = container.querySelector('.tag-list input[type="checkbox"]') as HTMLInputElement;
+    await act(async () => {
+      tagCheckbox.click();
+    });
+    await act(async () => {
+      clickButton('Next: Variables');
+    });
+
+    await waitForText('BODY {{1}}');
+    await act(async () => {
+      clickButton('Next: Review');
+    });
+
+    await waitForText('Milestone 5A Preparation:');
+    await waitForText('नमस्ते राजेश पाटील, आपका ऑफर तैयार है।');
+    await waitForText('0.88 INR');
+
+    // Save as Draft
+    const draftRadio = Array.from(container.querySelectorAll('input[name="prepMode"]'))[0] as HTMLInputElement;
+    await act(async () => {
+      draftRadio.click();
+    });
+    await waitForText('Save Draft');
+    await act(async () => {
+      clickButton('Save Draft');
+    });
+
+    await waitForText('prepared (DRAFT) with 1 frozen recipient(s)');
+    await waitForText('Campaigns (1)');
+
+    // View Details
+    await act(async () => {
+      clickButton('Details');
+    });
+    await waitForText('Diwali VIP Broadcast — Frozen Recipients (1)');
+    await waitForText('+919876543210');
+
+    // Delete campaign
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await act(async () => {
+      clickButton('Delete');
+    });
+    await waitForText('Deleted campaign "Diwali VIP Broadcast".');
+    await waitForText('Campaigns (0)');
   });
 });

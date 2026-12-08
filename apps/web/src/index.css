@@ -540,6 +540,33 @@ body {
   text-overflow: ellipsis;
 }
 
+.template-choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.choice-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0.75rem;
+  cursor: pointer;
+}
+
+.choice-card-active {
+  border-color: #0f766e;
+  background: #f0fdfa;
+}
+
+.choice-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
 .issues-section {
   display: flex;
   flex-direction: column;

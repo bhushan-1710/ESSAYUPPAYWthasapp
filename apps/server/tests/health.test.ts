@@ -62,7 +62,7 @@ describe('Server Config & Health Endpoint', () => {
     const json = await response.json();
     const parsed = HealthResponseSchema.parse(json);
     expect(parsed.status).toBe('ok');
-    expect(parsed.database).toEqual({ status: 'connected', appliedMigrations: 4 });
+    expect(parsed.database).toEqual({ status: 'connected', appliedMigrations: 5 });
   });
 
   it('GET /api/health returns 503 degraded when database is unavailable', async () => {

@@ -24,6 +24,12 @@
 - Extended `YCloudClient` template operations + `TemplatesService` (manual, startup, periodic sync with overlap protection)
 - Backend `/api/templates` routes + React `TemplatesPage`, `TemplateEditor`, and live `TemplatePreview`
 
+## Milestone 5A: Campaign Management & Preparation (Complete & Verified)
+- Versioned SQLite migration `005_campaigns.sql` (`campaigns`, `campaign_messages` with frozen recipient snapshots)
+- Shared Zod campaign schemas (`packages/shared/src/schemas/campaigns.ts`)
+- `campaignsRepository.ts` + `campaignsService.ts` + `/api/campaigns` routes (template eligibility, 3-mode audience, suppression checks, variable mapping, server-side preview, cost estimate, IST scheduling)
+- React `CampaignsPage` + 4-step `CampaignWizard` (`CampaignTemplateSelector`, `CampaignAudienceSelector`, `CampaignVariableMapper`, `CampaignReview`)
+
 ## Remaining Phase 1 Product Milestones (Not Yet Implemented)
 - Milestone 1b: YCloud wrapper, settings & OS-encrypted key storage
 - Milestone 2b: WhatsApp templates (create, list, sync, preview)

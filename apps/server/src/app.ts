@@ -5,10 +5,12 @@ import type { EnvConfig } from '@eassyupaay/shared';
 import express, { type Express } from 'express';
 import { apiNotFoundHandler, createErrorHandler } from './middleware/errorHandler.js';
 import { createRequestLogger } from './middleware/requestLogger.js';
+import { createCampaignsRouter } from './routes/campaignsRouter.js';
 import { createContactsRouter } from './routes/contactsRouter.js';
 import { createHealthRouter } from './routes/healthRouter.js';
 import { createSettingsRouter } from './routes/settingsRouter.js';
 import { createTemplatesRouter } from './routes/templatesRouter.js';
+import { CampaignsService } from './services/campaignsService.js';
 import { ContactsImportService } from './services/contactsImportService.js';
 import {
   WindowsDpapiCredentialStore,
@@ -50,6 +52,7 @@ export function createApp({
   app.use('/api/health', createHealthRouter(db, env.NODE_ENV));
   app.use('/api/contacts', createContactsRouter(db, importService));
   app.use('/api/templates', createTemplatesRouter(resolvedTemplatesService));
+  app.use('/api/campaigns', createCampaignsRouter(new CampaignsService(db)));
   app.use('/api', createSettingsRouter(db, credentialStore, ycloudClient));
   app.use('/api', apiNotFoundHandler);
 
