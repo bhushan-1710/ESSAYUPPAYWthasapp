@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
 import type { AddressInfo } from 'node:net';
-import { openDatabase, runMigrations } from '@eassyupaay/database';
+import {
+  openDatabase,
+  runMigrations,
+  saveEncryptedCredential,
+  updateSettings,
+} from '@eassyupaay/database';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -390,7 +395,8 @@ describe('Frontend Contacts & Health UI Integration', () => {
     });
     await waitForText('YCloud API key encrypted and saved securely.');
     await waitForText('Configured (DPAPI Encrypted)');
-    expect(keyInput.value).toBe('');
+    const freshKeyInput = container.querySelector('input[type="password"]') as HTMLInputElement;
+    expect(freshKeyInput.value).toBe('');
 
     // Failure state on connection test
     shouldFailAuth = true;
@@ -428,5 +434,177 @@ describe('Frontend Contacts & Health UI Integration', () => {
       clickButton('Save Settings');
     });
     await waitForText('Application settings saved.');
+  });
+
+  it('verifies Templates UI: sync, filters, rejection reasons, edit restrictions, live preview, create validation, and delete', async () => {
+    const db = openDatabase(':memory:');
+    runMigrations(db);
+    updateSettings(db, { selectedWabaId: 'waba_tpl' });
+    saveEncryptedCredential(db, 'ycloud_api_key', 'ENC(yc_tpl_key)');
+
+    const env = loadEnv({ NODE_ENV: 'test', LOG_LEVEL: 'error' });
+    const logger = createLogger('error');
+    const fakeStore: CredentialStore = {
+      encrypt: async (p) => `ENC(${p})`,
+      decrypt: async (c) => c.slice(4, -1),
+    };
+
+    const ycloudClient = new YCloudClient(logger, {
+      sleepFn: async () => {},
+      fetchFn: async (input, init) => {
+        const url = String(input);
+        if (init?.method === 'GET' && url.includes('/whatsapp/templates')) {
+          return new Response(
+            JSON.stringify({
+              items: [
+                {
+                  wabaId: 'waba_tpl',
+                  name: 'approved_welcome',
+                  language: 'en_US',
+                  category: 'UTILITY',
+                  status: 'APPROVED',
+                  qualityRating: 'GREEN',
+                  components: [{ type: 'BODY', text: 'Welcome {{1}}', example: { body_text: [['Asha']] } }],
+                },
+                {
+                  wabaId: 'waba_tpl',
+                  name: 'rejected_promo',
+                  language: 'hi',
+                  category: 'MARKETING',
+                  status: 'REJECTED',
+                  reason: 'Missing opt-out footer',
+                  components: [{ type: 'BODY', text: 'ऑफर देखें' }],
+                },
+                {
+                  wabaId: 'waba_tpl',
+                  name: 'archived_old',
+                  language: 'en',
+                  category: 'UTILITY',
+                  status: 'ARCHIVED',
+                  components: [{ type: 'BODY', text: 'Old notice' }],
+                },
+              ],
+            }),
+            { status: 200 },
+          );
+        }
+        if (init?.method === 'POST' && url.endsWith('/whatsapp/templates')) {
+          return new Response(
+            JSON.stringify({
+              wabaId: 'waba_tpl',
+              name: 'diwali_sale_2026',
+              language: 'en_US',
+              category: 'MARKETING',
+              status: 'PENDING',
+              components: [
+                { type: 'BODY', text: 'Hi {{1}}', example: { body_text: [['Priya']] } },
+              ],
+            }),
+            { status: 201 },
+          );
+        }
+        if (init?.method === 'DELETE') {
+          return new Response(null, { status: 204 });
+        }
+        return new Response('', { status: 404 });
+      },
+    });
+
+    const tplApp = createApp({ db, env, logger, credentialStore: fakeStore, ycloudClient });
+    const tplBaseUrl = await new Promise<string>((resolve) => {
+      const s = tplApp.listen(0, '127.0.0.1', () => {
+        const addr = s.address() as AddressInfo;
+        const prevClose = closeServer;
+        closeServer = async () => {
+          await new Promise<void>((r) => s.close(() => r()));
+          db.close();
+          if (prevClose) await prevClose();
+        };
+        resolve(`http://127.0.0.1:${addr.port}`);
+      });
+    });
+
+    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' && input.startsWith('/') ? `${tplBaseUrl}${input}` : input;
+      const { signal: _sig, ...rest } = init ?? {};
+      return originalFetch(url, rest);
+    }) as typeof fetch;
+
+    await act(async () => {
+      root.render(<App />);
+    });
+    await act(async () => {
+      clickButton('Templates');
+    });
+
+    await waitForText('WABA: waba_tpl');
+    await waitForText('No templates found.');
+    await act(async () => {
+      clickButton('Sync Templates');
+    });
+
+    await waitForText('approved_welcome');
+    await waitForText('Campaign Eligible');
+    await waitForText('Reason: Missing opt-out footer');
+    await waitForText('ARCHIVED');
+
+    // ARCHIVED row must have Edit button disabled
+    const archivedRow = Array.from(container.querySelectorAll('tbody tr')).find((tr) =>
+      tr.textContent?.includes('archived_old'),
+    )!;
+    const archivedEditBtn = archivedRow.querySelector('button') as HTMLButtonElement;
+    expect(archivedEditBtn.disabled).toBe(true);
+
+    // Filter by status APPROVED
+    const statusSelect = container.querySelector('select[aria-label="Filter by status"]') as HTMLSelectElement;
+    await act(async () => {
+      setInputValue(statusSelect, 'APPROVED');
+    });
+    await waitForText('Message Templates (1)');
+    await act(async () => {
+      setInputValue(statusSelect, '');
+    });
+    await waitForText('Message Templates (3)');
+
+    // Create template flow with live validation & live WhatsApp preview
+    await act(async () => {
+      clickButton('+ Create Template');
+    });
+
+    const nameInput = container.querySelector('input[placeholder="diwali_offer_2026"]') as HTMLInputElement;
+    const bodyArea = container.querySelector('textarea') as HTMLTextAreaElement;
+    await act(async () => {
+      setInputValue(nameInput, 'diwali_sale_2026');
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
+      setter?.call(bodyArea, 'Hi {{1}}');
+      bodyArea.dispatchEvent(new Event('input', { bubbles: true }));
+      bodyArea.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await waitForText('All body variable sample values must be non-empty');
+
+    const sampleInput = container.querySelector('input[placeholder="Sample 1"]') as HTMLInputElement;
+    await act(async () => {
+      setInputValue(sampleInput, 'Priya');
+    });
+    // Live preview updates with substituted sample value
+    await waitForText('Hi Priya');
+
+    await act(async () => {
+      clickButton('Submit Template');
+    });
+    await waitForText('submitted to YCloud (status: PENDING until Meta review)');
+    await waitForText('diwali_sale_2026');
+    await waitForText('Message Templates (4)');
+    await waitForText('PENDING');
+
+    // Delete with confirmation
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await act(async () => {
+      const delBtns = Array.from(container.querySelectorAll('button')).filter(
+        (b) => b.textContent?.trim() === 'Delete',
+      );
+      delBtns[0]!.click();
+    });
+    await waitForText('Deleted template');
   });
 });

@@ -8,11 +8,13 @@ import { createRequestLogger } from './middleware/requestLogger.js';
 import { createContactsRouter } from './routes/contactsRouter.js';
 import { createHealthRouter } from './routes/healthRouter.js';
 import { createSettingsRouter } from './routes/settingsRouter.js';
+import { createTemplatesRouter } from './routes/templatesRouter.js';
 import { ContactsImportService } from './services/contactsImportService.js';
 import {
   WindowsDpapiCredentialStore,
   type CredentialStore,
 } from './services/credentialStore.js';
+import { TemplatesService } from './services/templatesService.js';
 import { YCloudClient } from './services/ycloudClient.js';
 import type { Logger } from './utils/logger.js';
 
@@ -24,6 +26,7 @@ export interface AppDependencies {
   importService?: ContactsImportService;
   credentialStore?: CredentialStore;
   ycloudClient?: YCloudClient;
+  templatesService?: TemplatesService;
 }
 
 export function createApp({
@@ -34,8 +37,11 @@ export function createApp({
   importService,
   credentialStore = new WindowsDpapiCredentialStore(),
   ycloudClient = new YCloudClient(logger),
+  templatesService,
 }: AppDependencies): Express {
   const app = express();
+  const resolvedTemplatesService =
+    templatesService ?? new TemplatesService(db, credentialStore, ycloudClient, logger);
 
   app.disable('x-powered-by');
   app.use(express.json());
@@ -43,6 +49,7 @@ export function createApp({
 
   app.use('/api/health', createHealthRouter(db, env.NODE_ENV));
   app.use('/api/contacts', createContactsRouter(db, importService));
+  app.use('/api/templates', createTemplatesRouter(resolvedTemplatesService));
   app.use('/api', createSettingsRouter(db, credentialStore, ycloudClient));
   app.use('/api', apiNotFoundHandler);
 

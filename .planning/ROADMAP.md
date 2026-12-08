@@ -18,6 +18,12 @@
 - Centralized YCloud v2 API client (`fetch`, Zod validation, `429`/`5xx` retries, pagination)
 - Settings & YCloud routes + React `SettingsPage`
 
+## Milestone 4: WhatsApp Templates Management (Complete & Verified)
+- Versioned SQLite migration `004_templates.sql` (`templates` table + repository)
+- Shared Zod schemas & reusable template variable/component validation (`packages/shared`)
+- Extended `YCloudClient` template operations + `TemplatesService` (manual, startup, periodic sync with overlap protection)
+- Backend `/api/templates` routes + React `TemplatesPage`, `TemplateEditor`, and live `TemplatePreview`
+
 ## Remaining Phase 1 Product Milestones (Not Yet Implemented)
 - Milestone 1b: YCloud wrapper, settings & OS-encrypted key storage
 - Milestone 2b: WhatsApp templates (create, list, sync, preview)

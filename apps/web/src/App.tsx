@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { ContactsPage } from './pages/ContactsPage';
 import { HealthPage } from './pages/HealthPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { TemplatesPage } from './pages/TemplatesPage';
 
-type ActiveTab = 'contacts' | 'settings' | 'health';
+type ActiveTab = 'contacts' | 'templates' | 'settings' | 'health';
 
 export function App() {
   const [tab, setTab] = useState<ActiveTab>('contacts');
@@ -25,6 +26,13 @@ export function App() {
           </button>
           <button
             type="button"
+            className={`btn btn-sm ${tab === 'templates' ? 'btn-primary' : ''}`}
+            onClick={() => setTab('templates')}
+          >
+            Templates
+          </button>
+          <button
+            type="button"
             className={`btn btn-sm ${tab === 'settings' ? 'btn-primary' : ''}`}
             onClick={() => setTab('settings')}
           >
@@ -42,6 +50,8 @@ export function App() {
       <main className="app-main">
         {tab === 'contacts' ? (
           <ContactsPage />
+        ) : tab === 'templates' ? (
+          <TemplatesPage />
         ) : tab === 'settings' ? (
           <SettingsPage />
         ) : (

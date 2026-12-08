@@ -33,3 +33,11 @@ export {
   saveEncryptedCredential,
   updateSettings,
 } from './settingsRepository.js';
+export {
+  getLastTemplateSyncTime,
+  getTemplate,
+  listTemplates,
+  markTemplateDeleted,
+  syncTemplatesForWaba,
+  upsertTemplate,
+} from './templatesRepository.js';

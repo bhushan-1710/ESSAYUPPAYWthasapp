@@ -21,3 +21,6 @@ Derived from **EASSYUPAAY.AI – WhatsApp Broadcasting System (Phase 1 PRD, Sect
   - `GET /whatsapp/businessAccounts` (`ycloud.readme.io/reference/whatsapp_business_account-list`)
   - `GET /whatsapp/phoneNumbers` with `filter.wabaId` (`ycloud.readme.io/reference/whatsapp_phone_number-list`)
   - `GET /balance` returning `{ amount, currency }` (`ycloud.readme.io/reference/balance-retrieve`)
+  - `GET /whatsapp/templates` (1-based `page`, `limit` 1-100, `filter.wabaId`, `filter.name`, `filter.language`, `filter.status`)
+  - `POST /whatsapp/templates`, `GET /whatsapp/templates/{wabaId}/{name}/{language}`, `PATCH /whatsapp/templates/{wabaId}/{name}/{language}`, `DELETE /whatsapp/templates/{wabaId}/{name}/{language}`
+  - **Templates Scope Notes:** Initial builder supports `HEADER` (`TEXT`, `IMAGE`, `VIDEO`, `DOCUMENT` handles), `BODY` (`{{1}}`..`{{N}}` with `example.body_text`), `FOOTER`, and `BUTTONS` (`QUICK_REPLY`, `URL`, `PHONE_NUMBER`). Advanced component types (carousel, limited-time-offer, Flow, advanced OTP) are deferred. Webhook-based template status updates (`PRD FR-7`) are deferred to the Webhook milestone; manual, startup, and periodic sync are active now.
